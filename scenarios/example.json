@@ -1,0 +1,12 @@
+{
+  "id": "uc-example-001",
+  "name": "Example Domain Verification",
+  "description": "Verify Example Domain page loads and contains expected heading and More information link",
+  "startUrl": "https://example.com",
+  "goal": "Open the page, verify the main heading is visible, and click the 'More information...' link to confirm navigation works.",
+  "successCriteria": [
+    "The page loads with heading 'Example Domain'",
+    "The 'More information...' link is clickable and navigates to IANA's reserved domains page"
+  ],
+  "tags": ["smoke", "public"]
+}

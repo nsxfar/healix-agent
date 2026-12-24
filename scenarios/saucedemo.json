@@ -1,0 +1,30 @@
+{
+  "id": "uc-saucedemo-001",
+  "name": "SauceDemo purchase flow",
+  "description": "Log in, select a product, complete checkout, and verify the order confirmation.",
+  "startUrl": "https://www.saucedemo.com/",
+  "allowedOrigins": [
+    "https://www.saucedemo.com"
+  ],
+  "goal": "Log in with the standard demo account, add Sauce Labs Backpack to the cart, complete checkout, and verify that the order confirmation is shown.",
+  "successCriteria": [
+    "The user is logged in and the Inventory page heading 'Products' is visible",
+    "Sauce Labs Backpack is added to the cart and the cart badge shows 1",
+    "The checkout information form is submitted successfully with the entered name and postal code",
+    "The checkout overview shows Sauce Labs Backpack and a valid total",
+    "The final page displays the 'Thank you for your order!' confirmation"
+  ],
+  "testData": {
+    "username": "standard_user",
+    "password": "secret_sauce",
+    "firstName": "Healix",
+    "lastName": "QA",
+    "postalCode": "34100"
+  },
+  "tags": [
+    "ecommerce",
+    "login",
+    "checkout",
+    "public-demo"
+  ]
+}

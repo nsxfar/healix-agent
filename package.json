@@ -1,0 +1,31 @@
+{
+  "name": "healix-agent",
+  "version": "1.0.0",
+  "description": "LangGraph-powered autonomous QA testing agent with Google Gemini, LangSmith traceability, and Playwright artifacts",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "run": "npm run build && node dist/index.js run",
+    "resume": "npm run build && node dist/index.js resume",
+    "test": "tsx --test tests/workflow.test.ts"
+  },
+  "dependencies": {
+    "@langchain/core": "^0.3.40",
+    "@langchain/google-genai": "^0.1.9",
+    "@langchain/langgraph": "^0.2.45",
+    "dotenv": "^16.4.7",
+    "langsmith": "^0.2.15",
+    "playwright": "^1.49.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
