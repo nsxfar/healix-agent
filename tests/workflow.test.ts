@@ -95,6 +95,39 @@ test('loadConfig uses node-specific Gemini model defaults', () => {
   assert.deepEqual(cfg.verifierFallbackModels, ['gemini-3.5-flash-lite', 'gemini-helium']);
 });
 
+test('loadConfig prefers modern LangSmith variables', () => {
+  const previous = {
+    LANGSMITH_TRACING: process.env.LANGSMITH_TRACING,
+    LANGSMITH_API_KEY: process.env.LANGSMITH_API_KEY,
+    LANGSMITH_ENDPOINT: process.env.LANGSMITH_ENDPOINT,
+    LANGSMITH_PROJECT: process.env.LANGSMITH_PROJECT,
+    LANGSMITH_AGENT_ID: process.env.LANGSMITH_AGENT_ID,
+    LANGSMITH_AGENT_ENVIRONMENT: process.env.LANGSMITH_AGENT_ENVIRONMENT,
+  };
+
+  process.env.LANGSMITH_TRACING = 'true';
+  process.env.LANGSMITH_API_KEY = 'test-langsmith-key';
+  process.env.LANGSMITH_ENDPOINT = 'https://aws.api.smith.langchain.com';
+  process.env.LANGSMITH_PROJECT = 'test-project';
+  process.env.LANGSMITH_AGENT_ID = 'test-agent';
+  process.env.LANGSMITH_AGENT_ENVIRONMENT = 'local';
+
+  try {
+    const cfg = loadConfig();
+    assert.equal(cfg.langsmithTracing, true);
+    assert.equal(cfg.langsmithApiKey, 'test-langsmith-key');
+    assert.equal(cfg.langsmithEndpoint, 'https://aws.api.smith.langchain.com');
+    assert.equal(cfg.langsmithProject, 'test-project');
+    assert.equal(cfg.langsmithAgentId, 'test-agent');
+    assert.equal(cfg.langsmithAgentEnvironment, 'local');
+  } finally {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
 test('VerificationResultSchema rejects pass with failed criterion', () => {
   assert.throws(() => VerificationResultSchema.parse({
     overallStatus: 'pass',

@@ -23,6 +23,10 @@ const ConfigSchema = z.object({
 
   langsmithTracing: z.coerce.boolean().default(false),
   langsmithProject: z.string().default('healix-agent'),
+  langsmithEndpoint: z.string().url().optional(),
+  langsmithApiKey: z.string().default(''),
+  langsmithAgentId: z.string().optional(),
+  langsmithAgentEnvironment: z.string().optional(),
 
   headless: z.coerce.boolean().default(true),
   viewportWidth: z.coerce.number().int().positive().default(1280),
@@ -51,6 +55,37 @@ function parseModelList(value: string | undefined, defaults: string[]): string[]
 }
 
 export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
+  const langsmithTracing =
+    process.env.LANGSMITH_TRACING ??
+    process.env.LANGCHAIN_TRACING_V2 ??
+    'false';
+  const langsmithApiKey =
+    process.env.LANGSMITH_API_KEY ??
+    process.env.LANGCHAIN_API_KEY ??
+    '';
+  const langsmithEndpoint =
+    process.env.LANGSMITH_ENDPOINT ??
+    process.env.LANGCHAIN_ENDPOINT;
+  const langsmithProject =
+    process.env.LANGSMITH_PROJECT ??
+    process.env.LANGCHAIN_PROJECT ??
+    'healix-agent';
+
+  process.env.LANGCHAIN_TRACING_V2 = String(
+    langsmithTracing.toLowerCase() === 'true'
+  );
+  process.env.LANGSMITH_TRACING = String(
+    langsmithTracing.toLowerCase() === 'true'
+  );
+  if (langsmithApiKey) process.env.LANGCHAIN_API_KEY = langsmithApiKey;
+  if (langsmithApiKey) process.env.LANGSMITH_API_KEY = langsmithApiKey;
+  if (langsmithEndpoint) {
+    process.env.LANGCHAIN_ENDPOINT = langsmithEndpoint;
+    process.env.LANGSMITH_ENDPOINT = langsmithEndpoint;
+  }
+  process.env.LANGCHAIN_PROJECT = langsmithProject;
+  process.env.LANGSMITH_PROJECT = langsmithProject;
+
   const parsed = ConfigSchema.parse({
     googleApiKey: process.env.GOOGLE_API_KEY ?? '',
     geminiModel: process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite',
@@ -75,8 +110,12 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     llmMaxRetries: process.env.LLM_MAX_RETRIES ?? 2,
     llmStructuredValidationRetries: process.env.LLM_STRUCTURED_VALIDATION_RETRIES ?? 2,
 
-    langsmithTracing: process.env.LANGCHAIN_TRACING_V2 === 'true',
-    langsmithProject: process.env.LANGCHAIN_PROJECT ?? 'healix-agent',
+    langsmithTracing: langsmithTracing,
+    langsmithProject: langsmithProject,
+    langsmithEndpoint: langsmithEndpoint,
+    langsmithApiKey: langsmithApiKey,
+    langsmithAgentId: process.env.LANGSMITH_AGENT_ID,
+    langsmithAgentEnvironment: process.env.LANGSMITH_AGENT_ENVIRONMENT,
 
     headless: process.env.HEADLESS !== 'false',
     viewportWidth: process.env.VIEWPORT_WIDTH ?? 1280,
