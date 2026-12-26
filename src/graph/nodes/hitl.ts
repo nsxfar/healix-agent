@@ -26,7 +26,6 @@ export function createHitlNode() {
     const start = Date.now();
     const obs = state.observation;
     const dec = state.currentDecision;
-
     const payload: HitlInterruptPayload = {
       type: 'human_help_required',
       runId: state.runId,

@@ -16,12 +16,42 @@ import { RunReport } from './schemas/report.js';
 
 function promptCli(question: string): Promise<string> {
   return new Promise((resolve) => {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    const rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      terminal: process.stdin.isTTY === true,
+    });
+    process.stdout.write(`\n[HITL] ${question}\n> `);
+    process.stdout.write('');
     rl.question(question, (answer) => {
       rl.close();
       resolve(answer);
     });
   });
+}
+
+export function extractInterruptPayload(
+  result: unknown
+): HitlInterruptPayload | undefined {
+  if (!result || typeof result !== 'object') return undefined;
+  const state = result as {
+    __interrupt__?: Array<{ value?: unknown }>;
+    interrupt?: unknown;
+  };
+  const candidates = state.__interrupt__ ?? (
+    state.interrupt && typeof state.interrupt === 'object'
+      ? [state.interrupt as { value?: unknown }]
+      : []
+  );
+  for (const candidate of candidates) {
+    if (candidate?.value && typeof candidate.value === 'object') {
+      const payload = candidate.value as Partial<HitlInterruptPayload>;
+      if (payload.type === 'human_help_required') {
+        return payload as HitlInterruptPayload;
+      }
+    }
+  }
+  return undefined;
 }
 
 async function runScenario(scenarioPath: string, existingRunId?: string) {
@@ -83,23 +113,46 @@ async function runScenario(scenarioPath: string, existingRunId?: string) {
     checkpointer,
   });
   try {
-    let result = existingRunId
-      ? await app.invoke(null, threadConfig)
-      : await app.invoke({ runId, startedAt, scenario }, threadConfig);
-
-    // Handle LangGraph HITL interrupts interactively in CLI
-    while (
-      (
-        result as unknown as { __interrupt__?: Array<{ value: HitlInterruptPayload }> }
-      ).__interrupt__?.length
-    ) {
-      const intr = (
-        result as unknown as { __interrupt__: Array<{ value: HitlInterruptPayload }> }
-      ).__interrupt__[0];
-      const payload = intr.value as HitlInterruptPayload;
+    let result;
+    if (existingRunId) {
+      const checkpoint = await checkpointer.getTuple(threadConfig);
+      const checkpointValues = checkpoint?.checkpoint.channel_values as
+        | { observation?: { url?: string } }
+        | undefined;
+      const resumeUrl = checkpointValues?.observation?.url ?? scenario.startUrl;
+      await session.getPage().goto(resumeUrl, { waitUntil: 'domcontentloaded' });
 
       console.log('\n' + '='.repeat(60));
-      console.log('🆘 HUMAN-IN-THE-LOOP PAUSE');
+      console.log('🔄 RESUMING HITL RUN');
+      console.log(`Run: ${runId}`);
+      console.log(`Restored URL: ${resumeUrl}`);
+      console.log('='.repeat(60));
+
+      const answer = await promptCli(
+        'Enter natural-language guidance, press [Enter] to approve, or type "abort": '
+      );
+      result = await app.invoke(
+        new Command({
+          resume:
+            answer.trim().toLowerCase() === 'abort'
+              ? { action: 'abort' }
+              : answer.trim().length > 0
+                ? { action: 'guide', guidance: answer.trim() }
+                : { action: 'approve' },
+        }),
+        threadConfig
+      );
+    } else {
+      result = await app.invoke({ runId, startedAt, scenario }, threadConfig);
+    }
+
+    // Handle LangGraph HITL interrupts interactively in CLI
+    while (extractInterruptPayload(result)) {
+      const payload = extractInterruptPayload(result)!;
+
+      process.stdout.write('\n' + '='.repeat(60) + '\n');
+      process.stdout.write('🆘 HUMAN-IN-THE-LOOP PAUSE\n');
+      process.stdout.write('Enter your response in this terminal:\n');
       console.log(`URL: ${payload.url}`);
       console.log(`Proposed: ${payload.proposedAction ?? '-'} (${payload.proposedTargetRef ?? '-'})`);
       console.log(`Confidence: ${payload.confidence !== undefined ? (payload.confidence * 100).toFixed(0) + '%' : '-'}`);
@@ -145,7 +198,16 @@ async function runScenario(scenarioPath: string, existingRunId?: string) {
     }));
     const checkpoint = await checkpointer.getTuple(threadConfig).catch(() => undefined);
     const checkpointValues = checkpoint?.checkpoint.channel_values as
-      | { steps?: RunReport['steps'] }
+      | {
+          steps?: RunReport['steps'];
+          llmCalls?: RunReport['llmCalls'];
+          consoleErrors?: string[];
+          networkErrors?: string[];
+          recoveryCount?: number;
+          verifyCount?: number;
+          hitlCount?: number;
+          blockedReason?: string;
+        }
       | undefined;
     const message = err instanceof Error ? err.message : String(err);
     const errorCode =
@@ -159,6 +221,14 @@ async function runScenario(scenarioPath: string, existingRunId?: string) {
               ? 'CONFIG_ERROR'
               : 'UNEXPECTED_ERROR';
     const retryable = errorCode === 'MODEL_QUOTA_EXCEEDED' || errorCode === 'BROWSER_ERROR';
+    const llmCalls = checkpointValues?.llmCalls ?? [];
+    const isAuthenticationBlock = checkpointValues?.blockedReason === 'ACCOUNT_LOCKED';
+    const failureClass =
+      isAuthenticationBlock
+        ? 'authentication'
+        : errorCode === 'UNEXPECTED_ERROR'
+          ? 'infrastructure'
+          : 'agent';
     const finishedAt = new Date().toISOString();
     const report: RunReport = {
       runId,
@@ -166,34 +236,39 @@ async function runScenario(scenarioPath: string, existingRunId?: string) {
       scenarioName: scenario.name,
       goal: scenario.goal,
       startUrl: scenario.startUrl,
-      status: 'error',
+      status: isAuthenticationBlock ? 'fail' : 'error',
       startedAt,
       finishedAt,
       durationMs: Math.max(0, new Date(finishedAt).getTime() - new Date(startedAt).getTime()),
       model: `reasoner=${config.reasonerModel} -> ${config.reasonerFallbackModels.join(' -> ')}; recovery=${config.recoveryModel} -> ${config.recoveryFallbackModels.join(' -> ')}; verifier=${config.verifierModel} -> ${config.verifierFallbackModels.join(' -> ')}`,
       langsmithProject: config.langsmithProject,
-      summary: `[${errorCode}] ${message}`,
+      summary: isAuthenticationBlock
+        ? 'Login blocked by account lock or authentication failure.'
+        : `[${errorCode}] ${message}`,
       errorCode,
       retryable,
+      failureClass,
       criteriaVerdicts: [],
       steps: checkpointValues?.steps ?? [],
-      llmCalls: [],
+      llmCalls,
       metrics: {
         browserActionCount: checkpointValues?.steps?.filter((step) => step.phase === 'act').length ?? 0,
         browserActionSuccessCount: checkpointValues?.steps?.filter((step) => step.phase === 'act' && step.success).length ?? 0,
         browserActionFailureCount: checkpointValues?.steps?.filter((step) => step.phase === 'act' && !step.success).length ?? 0,
-        llmCallCount: 0,
-        llmRetryCount: 0,
-        llmFallbackCount: 0,
-        llmValidationRetryCount: 0,
-        llmTimeoutCount: 0,
-        llmDurationMs: 0,
-        llmInputTokens: 0,
-        llmOutputTokens: 0,
-        llmTotalTokens: 0,
-        llmEstimatedCostUsd: null,
-        recoveryCount: 0,
-        verificationCount: 0,
+        llmCallCount: llmCalls.length,
+        llmRetryCount: llmCalls.reduce((count, call) => count + call.retryCount, 0),
+        llmFallbackCount: llmCalls.filter((call) => call.fallbackUsed).length,
+        llmValidationRetryCount: llmCalls.reduce((count, call) => count + call.validationRetryCount, 0),
+        llmTimeoutCount: llmCalls.reduce((count, call) => count + call.timeoutCount, 0),
+        llmDurationMs: llmCalls.reduce((count, call) => count + call.durationMs, 0),
+        llmInputTokens: llmCalls.reduce((count, call) => count + call.inputTokens, 0),
+        llmOutputTokens: llmCalls.reduce((count, call) => count + call.outputTokens, 0),
+        llmTotalTokens: llmCalls.reduce((count, call) => count + call.totalTokens, 0),
+        llmEstimatedCostUsd: llmCalls.every((call) => call.estimatedCostUsd !== null)
+          ? llmCalls.reduce((sum, call) => sum + (call.estimatedCostUsd ?? 0), 0)
+          : null,
+        recoveryCount: checkpointValues?.recoveryCount ?? 0,
+        verificationCount: checkpointValues?.verifyCount ?? 0,
         hitlCount: checkpointValues?.steps?.filter((step) => step.phase === 'hitl').length ?? 0,
         consoleErrorCount: 0,
         networkErrorCount: 0,
@@ -219,11 +294,11 @@ async function main() {
     return;
   }
   if (command === 'resume' && target) {
-    const [, , , scenarioPath] = process.argv;
-    if (!scenarioPath) {
+    const [, , , runId, scenarioPath] = process.argv;
+    if (!runId || !scenarioPath) {
       throw new Error('Resume usage: healix-agent resume <runId> <scenario.json>');
     }
-    await runScenario(scenarioPath, target);
+    await runScenario(scenarioPath, runId);
     return;
   }
 

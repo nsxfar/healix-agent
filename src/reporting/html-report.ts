@@ -123,6 +123,9 @@ export function generateHtmlReport(report: RunReport): string {
     ${report.status === 'error'
       ? `<p><strong>Error:</strong> <code>${escapeHtml(report.errorCode ?? 'UNEXPECTED_ERROR')}</code> &nbsp; <strong>Retryable:</strong> ${report.retryable ? 'Yes' : 'No'}</p>`
       : ''}
+    ${report.failureClass
+      ? `<p><strong>Failure Class:</strong> <code>${escapeHtml(report.failureClass.toUpperCase())}</code></p>`
+      : ''}
     <p><strong>Traceability:</strong> Playwright trace: <code>${escapeHtml(traceRel)}</code> (open with <code>npx playwright show-trace ${escapeHtml(report.artifacts.traceZipPath)}</code>) | LangSmith Project: <code>${escapeHtml(report.langsmithProject)}</code></p>
   </div>
 

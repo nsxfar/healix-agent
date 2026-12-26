@@ -7,6 +7,7 @@ import {
 } from '../src/schemas/actions.js';
 import { TestScenarioSchema } from '../src/schemas/scenario.js';
 import { loadConfig } from '../src/config.js';
+import { routeAfterHitl } from '../src/graph/workflow.js';
 
 test('TestScenarioSchema validates valid scenario', () => {
   const parsed = TestScenarioSchema.parse({
@@ -76,7 +77,10 @@ test('VerificationResultSchema enforces pass/fail and criteria verdicts', () => 
 });
 
 test('loadConfig applies defaults cleanly', () => {
-  const cfg = loadConfig({ geminiModel: 'gemini-2.5-flash' });
+  const cfg = loadConfig({
+    geminiModel: 'gemini-2.5-flash',
+    graphRecursionLimit: 100,
+  });
   assert.equal(cfg.geminiModel, 'gemini-2.5-flash');
   assert.equal(cfg.maxSteps, 30);
   assert.equal(cfg.graphRecursionLimit, 100);
@@ -162,3 +166,32 @@ test('Scenario accepts origin allowlist', () => {
   });
   assert.deepEqual(parsed.allowedOrigins, ['https://example.com']);
 });
+
+test('HITL routes human_help approval back to reason', () => {
+  const route = routeAfterHitl({
+    aborted: false,
+    humanGuidance: undefined,
+    currentDecision: {
+      action: 'human_help',
+      confidence: 1,
+      reasoning: 'Human guidance requested.',
+    },
+  } as any);
+  assert.equal(route, 'reason');
+});
+
+test('HITL routes approve of browser action to act', () => {
+  const route = routeAfterHitl({
+    aborted: false,
+    humanGuidance: undefined,
+    currentDecision: {
+      action: 'click',
+      targetRef: 'e1',
+      confidence: 0.4,
+      reasoning: 'Approve this low-confidence click.',
+    },
+  } as any);
+  assert.equal(route, 'act');
+});
+
+

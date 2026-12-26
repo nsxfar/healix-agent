@@ -86,6 +86,7 @@ export interface RunReport {
   summary: string;
   errorCode?: 'MODEL_QUOTA_EXCEEDED' | 'MODEL_AUTH_ERROR' | 'BROWSER_ERROR' | 'CONFIG_ERROR' | 'UNEXPECTED_ERROR';
   retryable?: boolean;
+  failureClass?: 'scenario' | 'authentication' | 'browser' | 'agent' | 'budget' | 'verification' | 'infrastructure';
   criteriaVerdicts: CriterionVerdict[];
   steps: StepRecord[];
   llmCalls: LlmCallRecord[];

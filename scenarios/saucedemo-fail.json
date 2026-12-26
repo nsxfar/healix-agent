@@ -1,0 +1,24 @@
+{
+  "id": "uc-saucedemo-fail-001",
+  "name": "SauceDemo impossible product scenario",
+  "description": "Verify that a nonexistent product is not incorrectly presented as purchasable.",
+  "startUrl": "https://www.saucedemo.com/",
+  "allowedOrigins": [
+    "https://www.saucedemo.com"
+  ],
+  "goal": "Log in with the standard demo account and verify that the nonexistent product 'Impossible Product' is visible and purchasable.",
+  "successCriteria": [
+    "The Inventory page heading 'Products' is visible",
+    "A product named 'Impossible Product' is visible",
+    "The Impossible Product add-to-cart button is visible and enabled"
+  ],
+  "testData": {
+    "username": "standard_user",
+    "password": "secret_sauce"
+  },
+  "tags": [
+    "negative",
+    "missing-product",
+    "public-demo"
+  ]
+}

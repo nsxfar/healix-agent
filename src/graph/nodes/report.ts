@@ -63,6 +63,22 @@ export function createReportNode(session: BrowserSession, config: AppConfig) {
       consoleErrorCount,
       networkErrorCount,
     };
+    const failureClass =
+      status === 'pass'
+        ? undefined
+        : state.blockedReason === 'ACCOUNT_LOCKED'
+          ? 'authentication'
+          : state.aborted
+          ? 'infrastructure'
+          : state.stepCount >= config.maxSteps
+            ? 'budget'
+            : state.recoveryCount > 0
+              ? 'browser'
+              : state.verification?.overallStatus === 'fail'
+                ? 'scenario'
+                : status === 'error'
+                  ? 'infrastructure'
+                  : 'agent';
 
     const report: RunReport = {
       runId: state.runId,
@@ -81,6 +97,7 @@ export function createReportNode(session: BrowserSession, config: AppConfig) {
       steps: state.steps,
       llmCalls: state.llmCalls,
       metrics,
+      failureClass,
       artifacts,
     };
 

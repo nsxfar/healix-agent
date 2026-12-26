@@ -103,6 +103,37 @@ export function createReasonNode(models: ConfiguredChatModel[], config: AppConfi
     const lowConfidence =
       decision.action !== 'finish_check' && decision.confidence < config.confidenceThreshold;
 
+    const loginBlocked =
+      state.networkErrors.some((error) => /423 .*\/users\/login/i.test(error)) ||
+      state.observation.alerts.some((alert) => /locked|too many failed attempts/i.test(alert)) ||
+      state.observation.ariaSnapshot.match(/locked|too many failed attempts/i);
+
+    if (loginBlocked) {
+      return {
+        currentDecision: {
+          action: 'finish_check',
+          confidence: 1,
+          reasoning: 'Login is blocked by HTTP 423 or an account-lock message.',
+        },
+        needsHitl: false,
+        blockedReason: 'ACCOUNT_LOCKED',
+        humanGuidance: undefined,
+        llmCalls: [llmCall],
+        steps: [{
+          stepNumber: state.stepCount,
+          timestamp: llmCall.timestamp,
+          phase: 'reason',
+          url: state.observation.url,
+          pageTitle: state.observation.title,
+          action: 'finish_check',
+          confidence: 1,
+          reasoning: 'Login blocked: HTTP 423 or account lock detected.',
+          success: false,
+          durationMs: llmResult.durationMs,
+        }],
+      };
+    }
+
     const shouldHitl =
       config.hitlMode === 'always' ||
       (config.hitlMode === 'on-low-confidence' &&

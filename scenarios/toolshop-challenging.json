@@ -1,0 +1,39 @@
+{
+  "id": "uc-toolshop-challenging-001",
+  "name": "Toolshop multi-step shopping and checkout",
+  "description": "Use a modern SPA to sign in, filter catalog items, compare products, complete checkout, and verify the order.",
+  "startUrl": "https://practicesoftwaretesting.com/",
+  "allowedOrigins": [
+    "https://practicesoftwaretesting.com"
+  ],
+  "goal": "Sign in to Practice Software Testing, find a hand tool from the lowest possible price range, open and compare it, add it to the cart, complete checkout, and verify the order confirmation.",
+  "successCriteria": [
+    "The account is signed in and the signed-in account area is visible",
+    "The Hand Tools category is selected",
+    "The lowest-priced visible hand tool is identified",
+    "The selected tool detail page opens",
+    "The selected tool is added to the cart",
+    "Checkout is completed and an order confirmation is visible"
+  ],
+  "testData": {
+    "email": "customer@practicesoftwaretesting.com",
+    "password": "welcome01",
+    "firstName": "Healix",
+    "lastName": "QA",
+    "address": "Main Street 1",
+    "city": "Istanbul",
+    "state": "Istanbul",
+    "country": "Turkey",
+    "postalCode": "34100"
+  },
+  "tags": [
+    "spa",
+    "login",
+    "catalog-filter",
+    "comparison",
+    "cart",
+    "checkout",
+    "challenging",
+    "public-demo"
+  ]
+}

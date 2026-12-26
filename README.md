@@ -60,6 +60,11 @@ Public demo scenario:
 npm run run -- scenarios/saucedemo.json
 ```
 
+Challenging SPA scenario:
+```bash
+npm run run -- scenarios/toolshop-challenging.json
+```
+
 Inspect Playwright trace for any run:
 ```bash
 npx playwright show-trace runs/<runId>/trace.zip
@@ -69,6 +74,11 @@ Resume an interrupted run:
 ```bash
 npm run resume -- <runId> scenarios/example.json
 ```
+
+For HITL pauses, the active terminal can answer the resume prompt directly.
+After closing or losing the terminal, use the run ID and scenario file with the
+resume command; the browser will reopen at the checkpointed URL and wait for
+your approval, guidance, or abort response.
 
 ## Node-specific models
 

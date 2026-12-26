@@ -76,6 +76,10 @@ export const AgentStateAnnotation = Annotation.Root({
     reducer: (_prev, next) => next,
     default: () => null,
   }),
+  blockedReason: Annotation<string | undefined>({
+    reducer: (_prev, next) => next,
+    default: () => undefined,
+  }),
   finalStatus: Annotation<'pass' | 'fail' | 'interrupted' | 'error'>({
     reducer: (_prev, next) => next,
     default: () => 'fail',

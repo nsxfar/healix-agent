@@ -15,6 +15,15 @@ import { createHitlNode } from './nodes/hitl.js';
 import { createReportNode } from './nodes/report.js';
 import { ConfiguredChatModel } from '../llm/factory.js';
 
+export function routeAfterHitl(state: AgentState):
+  'report' | 'observe' | 'reason' | 'verify' | 'act' {
+  if (state.aborted) return 'report';
+  if (state.humanGuidance !== undefined) return 'reason';
+  if (state.currentDecision?.action === 'human_help') return 'reason';
+  if (state.currentDecision?.action === 'finish_check') return 'verify';
+  return 'act';
+}
+
 export function buildHealixGraph(params: {
   reasonerModels: ConfiguredChatModel[];
   recoveryModels: ConfiguredChatModel[];
@@ -40,14 +49,12 @@ export function buildHealixGraph(params: {
     .addEdge('observe', 'reason')
     .addConditionalEdges('reason', (state: AgentState) => {
       if (state.needsHitl) return 'hitl';
+      if (state.blockedReason) return 'report';
       if (state.currentDecision?.action === 'finish_check') return 'verify';
       return 'act';
     })
     .addConditionalEdges('hitl', (state: AgentState) => {
-      if (state.aborted) return 'report';
-      if (state.humanGuidance) return 'observe';
-      if (state.currentDecision?.action === 'finish_check') return 'verify';
-      return 'act';
+      return routeAfterHitl(state);
     })
     .addConditionalEdges('act', (state: AgentState) => {
       if (state.lastOutcome?.success) return 'observe';
