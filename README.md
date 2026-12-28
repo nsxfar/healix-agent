@@ -70,6 +70,44 @@ Inspect Playwright trace for any run:
 npx playwright show-trace runs/<runId>/trace.zip
 ```
 
+## Local Ollama provider
+
+The project can use a local Ollama model instead of Gemini:
+
+```dotenv
+LLM_PROVIDER=ollama
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen3:4b
+GOOGLE_API_KEY=
+```
+
+With `LLM_PROVIDER=ollama`, Reasoner, Recovery, and Verifier use `qwen3:4b`.
+Start Ollama first, then run:
+
+```bash
+npm run run -- scenarios/example.json
+```
+
+## Local LM Studio provider
+
+Start the Qwen3-4B model in LM Studio and enable the local server (OpenAI-compatible API):
+
+```dotenv
+LLM_PROVIDER=lmstudio
+LM_STUDIO_BASE_URL=http://127.0.0.1:1234/v1
+LM_STUDIO_MODEL=qwen3-4b
+LM_STUDIO_MAX_TOKENS=2048
+GOOGLE_API_KEY=
+```
+
+For local LM Studio, use a longer request timeout when needed:
+
+```dotenv
+LLM_TIMEOUT_MS=120000
+```
+
+With `LLM_PROVIDER=lmstudio`, Reasoner, Recovery, and Verifier use the configured LM Studio model.
+
 Resume an interrupted run:
 ```bash
 npm run resume -- <runId> scenarios/example.json

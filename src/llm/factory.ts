@@ -1,9 +1,12 @@
 // Creates configured Gemini chat models for different agent roles.
 
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { ChatOllama } from '@langchain/ollama';
+import { ChatOpenAI } from '@langchain/openai';
 import { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import { AppConfig } from '../config.js';
 import { ZodTypeAny } from 'zod';
+import { zodToJsonSchema } from 'zod-to-json-schema';
 import { BaseMessage } from '@langchain/core/messages';
 import { RunnableLambda } from '@langchain/core/runnables';
 import { LLMResult } from '@langchain/core/outputs';
@@ -29,7 +32,18 @@ export interface LlmInvocationResult<T> {
   response: string;
 }
 
+export function getProviderModelDisplay(config: AppConfig): string {
+  if (config.llmProvider === 'lmstudio') {
+    return `lmstudio=${config.lmStudioModel}`;
+  }
+  return config.llmProvider === 'ollama'
+    ? `ollama=${config.ollamaModel}`
+    : `reasoner=${config.reasonerModel} -> ${config.reasonerFallbackModels.join(' -> ')}; recovery=${config.recoveryModel} -> ${config.recoveryFallbackModels.join(' -> ')}; verifier=${config.verifierModel} -> ${config.verifierFallbackModels.join(' -> ')}`;
+}
+
 const MODEL_PRICING_USD_PER_MILLION: Record<string, { input: number; output: number }> = {
+  'qwen3:4b': { input: 0, output: 0 },
+  'qwen3-4b': { input: 0, output: 0 },
   'gemini-3.5-flash-lite': { input: 0.30, output: 2.50 },
   'gemini-3.6-flash': { input: 0.75, output: 3.75 },
   'gemini-helium': { input: 1.50, output: 7.50 },
@@ -52,6 +66,28 @@ export function createChatModel(
   config: AppConfig,
   model = config.geminiModel
 ): BaseChatModel {
+  if (config.llmProvider === 'lmstudio') {
+    return new ChatOpenAI({
+      configuration: {
+        baseURL: config.lmStudioBaseUrl,
+        apiKey: 'lm-studio',
+      },
+      model: config.lmStudioModel,
+      temperature: config.geminiTemperature,
+      maxTokens: config.lmStudioMaxTokens,
+    });
+  }
+
+  if (config.llmProvider === 'ollama') {
+    return new ChatOllama({
+      baseUrl: config.ollamaBaseUrl,
+      model: model === config.geminiModel && config.ollamaModel
+        ? config.ollamaModel
+        : model,
+      temperature: config.geminiTemperature,
+    });
+  }
+
   if (!config.googleApiKey) {
     throw new Error(
       'GOOGLE_API_KEY is missing. Set it in .env or environment variables before running the agent.'
@@ -71,7 +107,12 @@ export function createChatModelChain(
   primaryModel: string,
   fallbackModels: string[]
 ): ConfiguredChatModel[] {
-  return [primaryModel, ...fallbackModels]
+  const modelNames = config.llmProvider === 'lmstudio'
+    ? [config.lmStudioModel]
+    : config.llmProvider === 'ollama'
+      ? [config.ollamaModel]
+      : [primaryModel, ...fallbackModels];
+  return modelNames
     .filter((modelName, index, names) => names.indexOf(modelName) === index)
     .map((name) => ({
       name,
@@ -127,7 +168,13 @@ export async function invokeStructuredFallback<T>(
   }).join('\n\n');
 
   const buildBranch = (configured: ConfiguredChatModel, branchIndex: number) => {
-    const structuredModel = configured.model.withStructuredOutput(schema);
+    const structuredModel = configured.model instanceof ChatOpenAI
+      ? configured.model.withStructuredOutput(zodToJsonSchema(schema), {
+          name: 'healix_output',
+          method: 'jsonSchema',
+          strict: false,
+        })
+      : configured.model.withStructuredOutput(schema);
     const instrumentedModel = structuredModel.withRetry({
       stopAfterAttempt: maxRetries + 1,
       onFailedAttempt: (error: unknown) => {

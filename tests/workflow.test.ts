@@ -80,6 +80,7 @@ test('loadConfig applies defaults cleanly', () => {
   const cfg = loadConfig({
     geminiModel: 'gemini-2.5-flash',
     graphRecursionLimit: 100,
+    llmTimeoutMs: 30000,
   });
   assert.equal(cfg.geminiModel, 'gemini-2.5-flash');
   assert.equal(cfg.maxSteps, 30);
@@ -97,6 +98,30 @@ test('loadConfig uses node-specific Gemini model defaults', () => {
   assert.deepEqual(cfg.reasonerFallbackModels, ['gemini-3.6-flash', 'gemini-helium']);
   assert.deepEqual(cfg.recoveryFallbackModels, ['gemini-3.6-flash', 'gemini-helium']);
   assert.deepEqual(cfg.verifierFallbackModels, ['gemini-3.5-flash-lite', 'gemini-helium']);
+});
+
+test('loadConfig supports local Ollama provider', () => {
+  const cfg = loadConfig({
+    llmProvider: 'ollama',
+    ollamaBaseUrl: 'http://127.0.0.1:11434',
+    ollamaModel: 'qwen3:4b',
+  });
+  assert.equal(cfg.llmProvider, 'ollama');
+  assert.equal(cfg.ollamaBaseUrl, 'http://127.0.0.1:11434');
+  assert.equal(cfg.ollamaModel, 'qwen3:4b');
+});
+
+test('loadConfig supports local LM Studio provider', () => {
+  const cfg = loadConfig({
+    llmProvider: 'lmstudio',
+    lmStudioBaseUrl: 'http://127.0.0.1:1234/v1',
+    lmStudioModel: 'qwen3-4b',
+    lmStudioMaxTokens: 2048,
+  });
+  assert.equal(cfg.llmProvider, 'lmstudio');
+  assert.equal(cfg.lmStudioBaseUrl, 'http://127.0.0.1:1234/v1');
+  assert.equal(cfg.lmStudioModel, 'qwen3-4b');
+  assert.equal(cfg.lmStudioMaxTokens, 2048);
 });
 
 test('loadConfig prefers modern LangSmith variables', () => {

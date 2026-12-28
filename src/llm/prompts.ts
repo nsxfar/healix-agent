@@ -27,7 +27,10 @@ Rules:
 5. Choose action: "human_help" ONLY if you are genuinely blocked or ambiguous (confidence < threshold).
 6. Keep reasoning concise and factual, grounded strictly in the observed page state.
 7. For multiple safe actions on the same page (for example filling adjacent form fields), set "actionPlan" with 2-8 ordered actions.
-8. Do not batch navigation, submit, checkout, modal-opening, or other state-changing navigation actions with later actions. Stop before page-changing actions.`;
+8. Do not batch navigation, submit, checkout, modal-opening, or other state-changing navigation actions with later actions. Stop before page-changing actions.
+9. Return exactly one complete JSON object matching the provided schema.
+10. Omit optional fields instead of emitting partial values. Do not include "actionPlan" unless it contains 2-8 complete ordered actions.
+11. If all success criteria are satisfied, use "finish_check" and omit browser target and actionPlan fields.`;
 
 export function buildReasonPrompt(params: {
   scenario: TestScenario;

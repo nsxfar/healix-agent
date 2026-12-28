@@ -8,6 +8,12 @@ dotenv.config();
 
 const ConfigSchema = z.object({
   googleApiKey: z.string().default(''),
+  llmProvider: z.enum(['gemini', 'ollama', 'lmstudio']).default('gemini'),
+  ollamaBaseUrl: z.string().url().default('http://127.0.0.1:11434'),
+  ollamaModel: z.string().default('qwen3:4b'),
+  lmStudioBaseUrl: z.string().url().default('http://127.0.0.1:1234/v1'),
+  lmStudioModel: z.string().default('qwen3-4b'),
+  lmStudioMaxTokens: z.coerce.number().int().positive().default(2048),
   geminiModel: z.string().default('gemini-3.5-flash-lite'),
   reasonerModel: z.string().default('gemini-3.5-flash-lite'),
   reasonerFallbackModels: z.array(z.string()).default(['gemini-3.6-flash', 'gemini-helium']),
@@ -88,6 +94,12 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 
   const parsed = ConfigSchema.parse({
     googleApiKey: process.env.GOOGLE_API_KEY ?? '',
+    llmProvider: process.env.LLM_PROVIDER ?? 'gemini',
+    ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
+    ollamaModel: process.env.OLLAMA_MODEL ?? 'qwen3:4b',
+    lmStudioBaseUrl: process.env.LM_STUDIO_BASE_URL ?? 'http://127.0.0.1:1234/v1',
+    lmStudioModel: process.env.LM_STUDIO_MODEL ?? 'qwen3-4b',
+    lmStudioMaxTokens: process.env.LM_STUDIO_MAX_TOKENS ?? 2048,
     geminiModel: process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite',
     reasonerModel: process.env.REASONER_MODEL ?? 'gemini-3.5-flash-lite',
     reasonerFallbackModels: parseModelList(

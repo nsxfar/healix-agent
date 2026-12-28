@@ -6,6 +6,7 @@ import { BrowserSession } from '../../browser/session.js';
 import { RunArtifacts, RunMetrics, RunReport } from '../../schemas/report.js';
 import { writeRunReports } from '../../reporting/html-report.js';
 import { AgentState } from '../state.js';
+import { getProviderModelDisplay } from '../../llm/factory.js';
 
 export function createReportNode(session: BrowserSession, config: AppConfig) {
   return async (state: AgentState): Promise<Partial<AgentState>> => {
@@ -90,7 +91,7 @@ export function createReportNode(session: BrowserSession, config: AppConfig) {
       startedAt: state.startedAt,
       finishedAt,
       durationMs,
-      model: `reasoner=${config.reasonerModel} -> ${config.reasonerFallbackModels.join(' -> ')}; recovery=${config.recoveryModel} -> ${config.recoveryFallbackModels.join(' -> ')}; verifier=${config.verifierModel} -> ${config.verifierFallbackModels.join(' -> ')}`,
+      model: getProviderModelDisplay(config),
       langsmithProject: config.langsmithProject,
       summary,
       criteriaVerdicts: state.verification?.criteriaVerdicts ?? [],

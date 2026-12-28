@@ -7,7 +7,7 @@ import { Command } from '@langchain/langgraph';
 import { loadConfig } from './config.js';
 import { TestScenarioSchema } from './schemas/scenario.js';
 import { BrowserSession } from './browser/session.js';
-import { createChatModelChain } from './llm/factory.js';
+import { createChatModelChain, getProviderModelDisplay } from './llm/factory.js';
 import { buildHealixGraph } from './graph/workflow.js';
 import { HitlInterruptPayload } from './graph/nodes/hitl.js';
 import { FileCheckpointSaver } from './checkpointers/file.js';
@@ -98,9 +98,16 @@ async function runScenario(scenarioPath: string, existingRunId?: string) {
   console.log(`\n🧬 Healix Agent starting run: ${runId}`);
   console.log(`📋 Scenario: ${scenario.name}`);
   console.log(`🎯 Goal: ${scenario.goal}`);
-  console.log(`🤖 Reasoner: ${config.reasonerModel} -> ${config.reasonerFallbackModels.join(' -> ')}`);
-  console.log(`🛠 Recovery: ${config.recoveryModel} -> ${config.recoveryFallbackModels.join(' -> ')}`);
-  console.log(`🔎 Verifier: ${config.verifierModel} -> ${config.verifierFallbackModels.join(' -> ')}`);
+  console.log(`🧠 Provider: ${config.llmProvider}`);
+  if (config.llmProvider === 'lmstudio') {
+    console.log(`🤖 LM Studio model: ${config.lmStudioModel}`);
+  } else if (config.llmProvider === 'ollama') {
+    console.log(`🤖 Ollama model: ${config.ollamaModel}`);
+  } else {
+    console.log(`🤖 Reasoner: ${config.reasonerModel} -> ${config.reasonerFallbackModels.join(' -> ')}`);
+    console.log(`🛠 Recovery: ${config.recoveryModel} -> ${config.recoveryFallbackModels.join(' -> ')}`);
+    console.log(`🔎 Verifier: ${config.verifierModel} -> ${config.verifierFallbackModels.join(' -> ')}`);
+  }
 
   await session.start();
 
@@ -240,7 +247,7 @@ async function runScenario(scenarioPath: string, existingRunId?: string) {
       startedAt,
       finishedAt,
       durationMs: Math.max(0, new Date(finishedAt).getTime() - new Date(startedAt).getTime()),
-      model: `reasoner=${config.reasonerModel} -> ${config.reasonerFallbackModels.join(' -> ')}; recovery=${config.recoveryModel} -> ${config.recoveryFallbackModels.join(' -> ')}; verifier=${config.verifierModel} -> ${config.verifierFallbackModels.join(' -> ')}`,
+      model: getProviderModelDisplay(config),
       langsmithProject: config.langsmithProject,
       summary: isAuthenticationBlock
         ? 'Login blocked by account lock or authentication failure.'
