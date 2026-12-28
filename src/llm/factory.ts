@@ -44,6 +44,7 @@ export function getProviderModelDisplay(config: AppConfig): string {
 const MODEL_PRICING_USD_PER_MILLION: Record<string, { input: number; output: number }> = {
   'qwen3:4b': { input: 0, output: 0 },
   'qwen3-4b': { input: 0, output: 0 },
+  'google/gemma-4-e4b': { input: 0, output: 0 },
   'gemini-3.5-flash-lite': { input: 0.30, output: 2.50 },
   'gemini-3.6-flash': { input: 0.75, output: 3.75 },
   'gemini-helium': { input: 1.50, output: 7.50 },

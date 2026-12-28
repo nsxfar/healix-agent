@@ -22,7 +22,9 @@ export function createActNode(session: BrowserSession, actionTimeoutMs: number) 
           success: planOutcome.success,
           durationMs: planOutcome.durationMs,
           error: planOutcome.error,
-          screenshotPath: planOutcome.outcomes.find((item) => item.screenshotPath)?.screenshotPath,
+          screenshotPath: session.toArtifactReference(
+            planOutcome.outcomes.find((item) => item.screenshotPath)?.screenshotPath
+          ),
         }
       : await executor.execute(
           decision,
@@ -50,7 +52,7 @@ export function createActNode(session: BrowserSession, actionTimeoutMs: number) 
             success: item.success,
             error: item.error,
             durationMs: item.durationMs,
-            screenshotPath: item.screenshotPath,
+            screenshotPath: session.toArtifactReference(item.screenshotPath),
             consoleErrors: errors.consoleErrors,
             networkErrors: errors.networkErrors,
           };
@@ -69,7 +71,7 @@ export function createActNode(session: BrowserSession, actionTimeoutMs: number) 
           success: outcome.success,
           error: outcome.error,
           durationMs: outcome.durationMs,
-          screenshotPath: outcome.screenshotPath,
+          screenshotPath: session.toArtifactReference(outcome.screenshotPath),
           consoleErrors: errors.consoleErrors,
           networkErrors: errors.networkErrors,
         }];

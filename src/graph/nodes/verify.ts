@@ -88,7 +88,7 @@ export function createVerifyNode(
           reasoning: verification.summary,
           success: verification.overallStatus === 'pass',
           durationMs: Date.now() - start,
-          screenshotPath,
+          screenshotPath: session.toArtifactReference(screenshotPath),
         },
       ],
     };

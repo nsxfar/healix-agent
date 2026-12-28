@@ -17,13 +17,14 @@ export function createReportNode(session: BrowserSession, config: AppConfig) {
     );
 
     const { traceZipPath, videoPath } = await session.stop();
+    const runDirReference = path.relative(process.cwd(), session.runDir).replace(/\\/g, '/') || '.';
 
     const artifacts: RunArtifacts = {
-      runDir: session.runDir,
-      traceZipPath,
-      videoPath,
-      reportJsonPath: path.join(session.runDir, 'report.json'),
-      reportHtmlPath: path.join(session.runDir, 'report.html'),
+      runDir: runDirReference,
+      traceZipPath: session.toArtifactReference(traceZipPath) ?? 'trace.zip',
+      videoPath: session.toArtifactReference(videoPath),
+      reportJsonPath: path.join(runDirReference, 'report.json').replace(/\\/g, '/'),
+      reportHtmlPath: path.join(runDirReference, 'report.html').replace(/\\/g, '/'),
     };
 
     const status = state.aborted

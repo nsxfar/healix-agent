@@ -45,7 +45,7 @@ export function createInitNode(session: BrowserSession) {
           reasoning: 'Initial navigation to scenario startUrl',
           success: true,
           durationMs: Date.now() - start,
-          screenshotPath,
+          screenshotPath: session.toArtifactReference(screenshotPath),
           consoleErrors: errors.consoleErrors,
           networkErrors: errors.networkErrors,
         },

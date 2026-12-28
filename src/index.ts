@@ -89,6 +89,8 @@ async function runScenario(scenarioPath: string, existingRunId?: string) {
     metadata: {
       runId,
       scenarioId: scenario.id,
+      agentId: config.langsmithAgentId ?? 'healix',
+      environment: config.langsmithAgentEnvironment ?? 'local',
       reasonerModel: config.reasonerModel,
       recoveryModel: config.recoveryModel,
       verifierModel: config.verifierModel,
@@ -191,9 +193,9 @@ async function runScenario(scenarioPath: string, existingRunId?: string) {
     console.log(`🏁 FINAL STATUS: ${String(result.finalStatus).toUpperCase()}`);
     console.log(`📝 Summary: ${result.summary}`);
     if (result.artifacts) {
-      console.log(`📊 HTML Report: ${result.artifacts.reportHtmlPath}`);
-      console.log(`📄 JSON Report: ${result.artifacts.reportJsonPath}`);
-      console.log(`🔍 Playwright Trace: ${result.artifacts.traceZipPath}`);
+      console.log(`📊 HTML Report: ${path.resolve(process.cwd(), result.artifacts.reportHtmlPath)}`);
+      console.log(`📄 JSON Report: ${path.resolve(process.cwd(), result.artifacts.reportJsonPath)}`);
+      console.log(`🔍 Playwright Trace: ${path.resolve(session.runDir, result.artifacts.traceZipPath)}`);
     }
     console.log('='.repeat(60) + '\n');
 
@@ -281,11 +283,17 @@ async function runScenario(scenarioPath: string, existingRunId?: string) {
         networkErrorCount: 0,
       },
       artifacts: {
-        runDir: session.runDir,
-        traceZipPath: stopped.traceZipPath,
-        videoPath: stopped.videoPath,
-        reportJsonPath: path.join(session.runDir, 'report.json'),
-        reportHtmlPath: path.join(session.runDir, 'report.html'),
+        runDir: path.relative(process.cwd(), session.runDir).replace(/\\/g, '/') || '.',
+        traceZipPath: session.toArtifactReference(stopped.traceZipPath) ?? 'trace.zip',
+        videoPath: session.toArtifactReference(stopped.videoPath),
+        reportJsonPath: path.join(
+          path.relative(process.cwd(), session.runDir).replace(/\\/g, '/') || '.',
+          'report.json'
+        ).replace(/\\/g, '/'),
+        reportHtmlPath: path.join(
+          path.relative(process.cwd(), session.runDir).replace(/\\/g, '/') || '.',
+          'report.html'
+        ).replace(/\\/g, '/'),
       },
     };
     writeRunReports(report);
