@@ -8,6 +8,8 @@ import {
 import { TestScenarioSchema } from '../src/schemas/scenario.js';
 import { loadConfig } from '../src/config.js';
 import { routeAfterHitl } from '../src/graph/workflow.js';
+import { BrowserSession } from '../src/browser/session.js';
+import path from 'node:path';
 
 test('TestScenarioSchema validates valid scenario', () => {
   const parsed = TestScenarioSchema.parse({
@@ -115,13 +117,24 @@ test('loadConfig supports local LM Studio provider', () => {
   const cfg = loadConfig({
     llmProvider: 'lmstudio',
     lmStudioBaseUrl: 'http://127.0.0.1:1234/v1',
-    lmStudioModel: 'qwen3-4b',
+    lmStudioModel: 'google/gemma-4-e4b',
     lmStudioMaxTokens: 2048,
   });
   assert.equal(cfg.llmProvider, 'lmstudio');
   assert.equal(cfg.lmStudioBaseUrl, 'http://127.0.0.1:1234/v1');
-  assert.equal(cfg.lmStudioModel, 'qwen3-4b');
+  assert.equal(cfg.lmStudioModel, 'google/gemma-4-e4b');
   assert.equal(cfg.lmStudioMaxTokens, 2048);
+});
+
+test('BrowserSession exposes privacy-safe artifact references', () => {
+  const cfg = loadConfig({ outputDir: path.join('C:', 'private', 'runs') });
+  const session = new BrowserSession(cfg, 'test-run');
+  const screenshotPath = path.join(session.screenshotsDir, 'step-click.png');
+
+  assert.equal(
+    session.toArtifactReference(screenshotPath),
+    'screenshots/step-click.png'
+  );
 });
 
 test('loadConfig prefers modern LangSmith variables', () => {

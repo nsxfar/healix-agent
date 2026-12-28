@@ -43,7 +43,10 @@ export function generateHtmlReport(report: RunReport): string {
   const stepRows = report.steps
     .map((s) => {
       const relShot = s.screenshotPath
-        ? path.relative(report.artifacts.runDir, s.screenshotPath).replace(/\\/g, '/')
+        ? (path.isAbsolute(s.screenshotPath)
+            ? path.relative(report.artifacts.runDir, s.screenshotPath)
+            : s.screenshotPath)
+            .replace(/\\/g, '/')
         : '';
       const shotHtml = relShot
         ? `<a href="${escapeHtml(relShot)}" target="_blank"><img src="${escapeHtml(relShot)}" class="thumb" /></a>`
@@ -84,9 +87,9 @@ export function generateHtmlReport(report: RunReport): string {
       </tr>`)
     .join('');
 
-  const traceRel = path
-    .relative(report.artifacts.runDir, report.artifacts.traceZipPath)
-    .replace(/\\/g, '/');
+  const traceRel = path.isAbsolute(report.artifacts.traceZipPath)
+    ? path.relative(report.artifacts.runDir, report.artifacts.traceZipPath).replace(/\\/g, '/')
+    : report.artifacts.traceZipPath.replace(/\\/g, '/');
 
   return `<!DOCTYPE html>
 <html lang="en">

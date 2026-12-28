@@ -91,6 +91,15 @@ export class BrowserSession {
     return this.page;
   }
 
+  toArtifactReference(filePath?: string): string | undefined {
+    if (!filePath) return undefined;
+    const relativePath = path.relative(this.runDir, filePath);
+    if (!relativePath || relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
+      return path.basename(filePath);
+    }
+    return relativePath.replace(/\\/g, '/');
+  }
+
   drainErrors(): SessionErrors {
     const drained = {
       consoleErrors: [...this.consoleErrors],

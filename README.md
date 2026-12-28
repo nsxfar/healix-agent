@@ -90,12 +90,12 @@ npm run run -- scenarios/example.json
 
 ## Local LM Studio provider
 
-Start the Qwen3-4B model in LM Studio and enable the local server (OpenAI-compatible API):
+Start the `google/gemma-4-e4b` model in LM Studio and enable the local server (OpenAI-compatible API):
 
 ```dotenv
 LLM_PROVIDER=lmstudio
 LM_STUDIO_BASE_URL=http://127.0.0.1:1234/v1
-LM_STUDIO_MODEL=qwen3-4b
+LM_STUDIO_MODEL=google/gemma-4-e4b
 LM_STUDIO_MAX_TOKENS=2048
 GOOGLE_API_KEY=
 ```
